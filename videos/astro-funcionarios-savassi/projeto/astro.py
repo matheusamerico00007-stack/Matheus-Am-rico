@@ -71,6 +71,22 @@ def prep(name,maxw=960,maxh=1180,cy=820):
     m=Image.new("L",(cw,chh),0); ImageDraw.Draw(m).rounded_rectangle((0,0,cw-1,chh-1),16,fill=255); card.putalpha(m)
     ImageDraw.Draw(card).rounded_rectangle((0,0,cw-1,chh-1),16,outline=CH+(150,),width=2)
     _prep[k]=(bg,card,cy); return _prep[k]
+_xr=np.arange(W,dtype=np.float32)
+def wipe_mask(pin,pout):
+    """revela da esquerda p/ direita (entrada) e esconde da esquerda p/ direita (saída); borda suave"""
+    edge=70.0
+    xin=pin*(W+2*edge)-edge; m=np.clip((xin-_xr)/edge+0.5,0,1)
+    if pout>0:
+        xo=pout*(W+2*edge)-edge; m=m*np.clip((_xr-xo)/edge+0.5,0,1)
+    return Image.fromarray((np.tile(m,(H,1))*255).astype(np.uint8),"L"),xin,(pout*(W+2*edge)-edge if pout>0 else None)
+def apply_wipe(lay,pin,pout):
+    if pin>=1 and pout<=0: return lay
+    m,xin,xo=wipe_mask(pin,pout)
+    a=Image.fromarray((np.asarray(lay.getchannel("A")).astype(np.float32)*np.asarray(m)/255).astype(np.uint8),"L"); lay.putalpha(a)
+    d=ImageDraw.Draw(lay)
+    for x in ([xin] if pin<1 else [])+([xo] if (xo is not None and pout<1) else []):
+        if 0<x<W: d.line((x,0,x,H),fill=CH+(200,),width=3)
+    return lay
 class ImgCard:
     """imagem inteira sobre fundo desfocado dela mesma; entra suave, empurra devagar (sem cortar)"""
     def __init__(s,name,t0,t1,label=None,sub=None,fi=0.45,fo=0.4,maxh=1180,cy=820,base_alpha=1.0,rise=True):
@@ -92,7 +108,8 @@ class ImgCard:
             ly=y+chh+62; gold_line(d,540,ly-30,120,ease((t-s.t0-0.3)/0.5),la)
             spaced(d,(540,ly),s.label,F("med",30),IVORY,la,0.32)
             if s.sub: d.text((540,ly+48),s.sub,font=F("serif_i",34),fill=CH+(int(255*la),),anchor="mm")
-        if a<1: lay.putalpha(lay.getchannel("A").point(lambda v:int(v*a*s.ba)))
+        pin=ease((t-s.t0)/s.fi); pout=ease((t-(s.t1-s.fo))/s.fo) if s.fo>0 else 0
+        lay=apply_wipe(lay,pin,pout)
         cv.alpha_composite(lay)
 class Dark:
     def __init__(s,t0,t1,fi=0.35,fo=0.35,fn=None): s.t0=t0; s.t1=t1; s.fi=fi; s.fo=fo; s.fn=fn
@@ -103,7 +120,8 @@ class Dark:
         g=Image.new("L",(W,H),0); ImageDraw.Draw(g).ellipse((-300,300,W+300,1500),fill=40); g=g.filter(ImageFilter.GaussianBlur(160))
         lay.alpha_composite(Image.merge("RGBA",(Image.new("L",(W,H),60),Image.new("L",(W,H),50),Image.new("L",(W,H),38),g)))
         if s.fn: s.fn(lay,t)
-        if a<1: lay.putalpha(lay.getchannel("A").point(lambda v:int(v*a)))
+        pin=ease((t-s.t0)/s.fi) if s.fi>0 else 1; pout=ease((t-(s.t1-s.fo))/s.fo) if s.fo>0 else 0
+        lay=apply_wipe(lay,pin,pout)
         cv.alpha_composite(lay)
 els=[]
 # ===== PARTE A (selfie na rua) =====
@@ -247,7 +265,7 @@ els.append(Dark(END,T,fi=0.45,fo=0,fn=endcard))
 cards=[e for e in els if isinstance(e,ImgCard)]
 for a_,b_ in zip(cards,cards[1:]):
     if b_.t0<=a_.t1+0.05 and b_.t0>a_.t0:
-        a_.t1=b_.t0+b_.fi+0.02; a_.fo=0.0
+        a_.t1=b_.t0+b_.fi+0.04; a_.fo=0.0
 if os.environ.get("PREVIEW"):
     fr0=None
     for t in [float(x) for x in os.environ["PREVIEW"].split(",")]:
