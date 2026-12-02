@@ -206,7 +206,7 @@ mus=f"{B}/music.wav"
 subprocess.run(["python3","-I",f"{A}/music_reflect.py",mus,f"{T:.3f}",f"{BSTART:.3f}",f"{oB(14.0):.3f}",f"{END:.3f}"],check=True)
 fgc=[f"[0:v]format=yuv420p[bv]",f"[1:v]format=yuva420p[ov]",
      f"[bv][ov]overlay=0:0:eof_action=pass,ass={assf}:fontsdir=/usr/share/fonts,fade=t=in:d=0.5,format=yuv420p[vo]",
-     f"[2:a]{VC},apad=whole_dur={T:.3f}[va]",f"[3:a]{VC},adelay=delays={int(BSTART*1000)}:all=1,apad=whole_dur={T:.3f}[vb]",
+     f"[2:a]{VC},apad=whole_dur={T:.3f}[va]",f"[3:a]{VC},adelay=delays={int(round(round(BSTART*FPS)/FPS*1000))-80}:all=1,apad=whole_dur={T:.3f}[vb]",
      "[va][vb]amix=inputs=2:normalize=0:duration=longest,aformat=channel_layouts=stereo,asplit[vz][key]",
      "[4:a]volume=0.20,aformat=channel_layouts=stereo[mu]",
      "[mu][key]sidechaincompress=threshold=0.03:ratio=5:attack=25:release=700[md]",
