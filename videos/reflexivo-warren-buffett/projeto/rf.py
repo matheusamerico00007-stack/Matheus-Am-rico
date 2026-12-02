@@ -8,8 +8,8 @@ S=sys.argv[1]; A=f"{S}/rf"; RAW=A; IMG=A; B=f"{A}/build"; os.makedirs(B,exist_ok
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"rf_helpers.py")).read())
 PRINT=f"abs:{A}/print/cnn_crop.png"; WB=f"abs:{A}/wb/wb_bw.jpg"
 # ---------- linha do tempo ----------
-SEGA=[(0.0,3.85),(6.05,51.25)]; SEGB=[(0.0,18.25),(22.04,32.45)]
-BSTART=sum(b-a for a,b in SEGA)+0.35
+SEGA=[(0.0,51.12)]; SEGB=[(0.0,18.25),(22.04,32.45)]
+BSTART=sum(b-a for a,b in SEGA)+0.02
 def omap(segs,start):
     def f(t):
         acc=start
@@ -19,7 +19,7 @@ def omap(segs,start):
         return acc
     return f
 oA=omap(SEGA,0.0); oB=omap(SEGB,BSTART)
-END=BSTART+sum(b-a for a,b in SEGB)+0.12; ENDC=4.2; T=END+ENDC
+END=BSTART+sum(b-a for a,b in SEGB)+0.12; ENDC=1.0; T=END+ENDC
 print("BSTART",round(BSTART,2),"END",round(END,2),"T",round(T,2))
 tr=json.load(open(f"{A}/tr.json"))
 FIXW={"conhões":"canhões","Urban":"Warren","Film":"Buffett","prosperou.":"prosperou."}
@@ -65,7 +65,7 @@ def noticia(cv,t):
 els.append(Func(noticia,0.35,3.85))
 # 2) a máxima dos canhões (com a autoria correta)
 def canhoes(lay,t):
-    t0=3.85; d=ImageDraw.Draw(lay)
+    t0=oA(5.95); d=ImageDraw.Draw(lay)
     l1="“Compre ao som"; l2="dos canhões,"; l3="venda ao som"; l4="dos violinos.”"
     for k,(tx,dl,col) in enumerate(((l1,0.25,IVORY),(l2,0.9,IVORY),(l3,2.3,IVORY),(l4,2.9,CH))):
         a=ease((t-t0-dl)/0.5); dy=int((1-a)*18)
@@ -74,7 +74,7 @@ def canhoes(lay,t):
     gold_line(d,540,1230,120,aa,aa)
     d.text((540,1280),"máxima atribuída a Nathan Rothschild,",font=F("serif_i",34),fill=(190,184,174,int(255*aa)),anchor="mm")
     d.text((540,1325),"que resume a filosofia de Buffett",font=F("serif_i",34),fill=(190,184,174,int(255*aa)),anchor="mm")
-els.append(Dark(3.85,oA(10.40),fi=0.35,fo=0.4,fn=canhoes))
+els.append(Dark(oA(5.95),oA(10.40),fi=0.35,fo=0.4,fn=canhoes))
 # 3) compre na crise / venda no tempo bom
 els.append(top_text(oA(12.5),oA(16.85),[("COMPRE NA CRISE",("sp","med",40),WHITE,0.0),("venda no tempo bom",("serif_i",62),CH,oA(14.95)-oA(12.5))]))
 # 4) mesmo caminho, mesmo resultado
@@ -145,11 +145,11 @@ els.append(Dark(oB(14.02),oB(18.2),fi=0.4,fo=0.35,fn=teto))
 els.append(top_text(oB(22.04)+0.05,oB(25.9),[("COMPRE NOS TROVÕES",("sp","med",38),WHITE,0.0),("venda nos violinos",("serif_i",64),CH,1.6)]))
 els.append(top_text(oB(26.04),oB(28.7),[("COMPRE AGORA",("sp","med",40),WHITE,0.0),("venda nos próximos anos",("serif_i",58),CH,0.9)]))
 # 8) homenagem final: retrato em P&B
-els.append(ImgCard(WB,oB(29.6),END,label="WARREN BUFFETT",sub="1930 – 2026",fi=0.5,fo=0.0,maxh=1050,cy=760))
+els.append(ImgCard(WB,oB(29.6),T,label="WARREN BUFFETT",sub="1930 – 2026",fi=0.5,fo=0.9,maxh=1050,cy=760))
 def credit2(cv,t):
     a=ease((t-oB(29.6))/0.5)
     if a>0: ImageDraw.Draw(cv).text((540,1880),"Foto: Mark Hirschey · CC BY-SA 2.0",font=F("med",20),fill=(200,196,190,int(170*a)),anchor="mm")
-els.append(Func(credit2,oB(29.6),END))
+els.append(Func(credit2,oB(29.6),T-0.5))
 # cartela final
 def endcard(lay,t):
     u=t-END; d=ImageDraw.Draw(lay)
@@ -162,7 +162,6 @@ def endcard(lay,t):
     if a2>0:
         d.rounded_rectangle((330,1200,750,1290),45,outline=CH+(int(255*a2),),width=3)
         spaced(d,(540,1245),"ME CHAMA NO DIRECT",F("med",28),IVORY,a2,0.25)
-els.append(Dark(END,T,fi=0.45,fo=0,fn=endcard))
 # cartões seguidos: sem sobreposição
 cards=[e for e in els if isinstance(e,ImgCard)]
 if os.environ.get("PREVIEW"):
@@ -179,7 +178,7 @@ st=["Style: Cap,Inter SemiBold,54,&H00F3EDE4,&H00FFFFFF,&H00101010,&H90000000,0,
 ev=word_captions(WA,"Cap","&H84B8D6&",BSTART-0.3,maxw=4,maxc=24,upper=False,phrase=True)+word_captions(WB_,"Cap","&H84B8D6&",END,maxw=4,maxc=24,upper=False,phrase=True)
 assf=f"{B}/c.ass"; open(assf,"w").write(ass_head(st)+"\n".join(ev)+"\n")
 # base: P&B no começo, a cor volta com "compre na crise / venda no tempo bom"
-SHOTS=[("9717",0.0,0.0,3.85),("9717",3.85,6.05,BSTART-3.85),("9728",BSTART,0.0,18.25),("9728",BSTART+18.25,22.04,END-0.12-(BSTART+18.25))]
+SHOTS=[("9717",0.0,0.0,BSTART),("9728",BSTART,0.0,18.25),("9728",BSTART+18.25,22.04,END-0.12-(BSTART+18.25))]
 base=f"{B}/base.mkv"
 if not os.path.exists(base):
     ins=[];fg=[];labs=[];cur=0.0;segs=[]
