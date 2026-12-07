@@ -206,7 +206,7 @@ fgc=[f"[0:v]format=yuv420p[bv]",f"[1:v]format=yuva420p[ov]",
      f"[2:a]{VC},apad=whole_dur={T:.3f},aformat=channel_layouts=stereo,asplit[vz][key]",
      f"[3:a]volume=0.22,aformat=channel_layouts=stereo[mu]",
      "[mu][key]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=350[md]",
-     "[4:a]aformat=channel_layouts=stereo[fx]","[5:a]volume=0.35[am]",
+     "[4:a]aformat=channel_layouts=stereo[fx]","[5:a]volume=0[am]",
      f"[vz][md][fx][am]amix=inputs=4:duration=first:normalize=0,atrim=0:{T:.3f},afade=t=out:st={T-0.6:.3f}:d=0.6,loudnorm=I=-13:TP=-1.2:LRA=8,alimiter=limit=0.9[ao]"]
 run(["-i",base,"-i",ov,"-i",voz,"-i",mus,"-i",sfx,"-i",amb,"-filter_complex",";".join(fgc),"-map","[vo]","-map","[ao]","-t",f"{T:.3f}",
      "-c:v","libx264","-preset","medium","-crf","18","-maxrate","10M","-bufsize","20M","-c:a","aac","-b:a","192k","-movflags","+faststart",f"{B}/final.mp4"])
