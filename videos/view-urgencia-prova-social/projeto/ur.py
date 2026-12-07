@@ -12,7 +12,7 @@ WH=(255,255,255); BL=(92,184,255); INK=(14,18,26); RED=(255,60,60); Y=(255,214,0
 SPK=f"{D}/IMG_9842.MOV"; END=46.95; ENDC=2.4; T=END+ENDC; HALF=960
 # (início, fim, modo, fonte, t0_fonte, crop_y_topo)
 BL_=[(0.00,4.00,"full","m2",0.0,0),
-     (4.00,9.70,"split","m1",4.0,384),
+     (4.00,9.70,"split","m1",8.3,600),
      (9.70,12.50,"split","ref",27.2,0),
      (12.50,17.30,"card",None,0,0),
      (17.30,23.00,"own",None,17.30,0),
@@ -46,12 +46,22 @@ def live(cv,t,t0,t1,label,y=110):
 els.append(Func(lambda cv,t: live(cv,t,0,4.0,"MOVIMENTO REAL · SÁBADO"),0,4.0))
 els.append(Func(lambda cv,t: live(cv,t,4.0,9.7,"HOJE NO DECORADO"),4.0,9.7))
 els.append(Func(lambda cv,t: live(cv,t,33.8,40.0,"HOJE NO DECORADO"),33.8,40.0))
+def filaband(cv,t):
+    a=fade(t,4.0,9.7,0.15,0.15)
+    if a<=0: return
+    p=Image.new("RGBA",(W,H),(0,0,0,0)); dp=ImageDraw.Draw(p)
+    dp.rectangle((0,826,W,912),fill=(8,10,16,int(235*a)))
+    dp.rectangle((0,826,14,912),fill=Y+(int(255*a),))
+    if int(t*2.5)%2==0: dp.ellipse((44,858,66,880),fill=RED+(int(255*a),))
+    dp.text((84,869),"FILA PRA COMPRAR · HOJE",font=BB(64),fill=WH+(int(255*a),),anchor="lm")
+    cv.alpha_composite(p)
+els.append(Func(filaband,4.0,9.7))
 # gancho
 def gancho(cv,t):
     d=ImageDraw.Draw(cv); a=1-ease((t-3.8)/0.2)
     sc,aa=pop(t,0.1); stroke(d,(540,860),"+200",BB(int(330*sc)),Y,aa*a,sw=10)
     sc,aa=pop(t,1.6); stroke(d,(540,1060),"UNIDADES VENDIDAS",BB(int(118*sc)),WH,aa*a,sw=7)
-    sc,aa=pop(t,2.9); stroke(d,(540,1180),"EM MENOS DE 3 HORAS",BB(int(104*sc)),WH,aa*a,sw=7)
+    sc,aa=pop(t,2.2); stroke(d,(540,1180),"EM MENOS DE 6 HORAS",BB(int(104*sc)),Y,aa*a,sw=7)
 els.append(Func(gancho,0,4.0)); NOCAP.append((0,4.0))
 # títulos/kickers por bloco
 def tag(cv,t,t0,t1,s,y=150):
@@ -195,7 +205,7 @@ def whoosh(L=0.3):
 def hit():
     L=int(0.4*SR); t=np.arange(L)/SR; return np.sin(2*np.pi*(48+90*np.exp(-t*28))*t)*np.exp(-t*8)
 for a,b,*_ in BL_[1:]: put(whoosh(),a-0.1,0.14)
-for tt in (0.1,1.6,2.9,14.64,34.26,40.66,43.14,END): put(hit(),tt,0.4)
+for tt in (0.1,1.6,2.2,14.64,34.26,40.66,43.14,END): put(hit(),tt,0.4)
 sfx=f"{B}/sfx.wav"; subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar","48000","-ac","1","-i","-","-c:a","pcm_s16le",sfx],input=fx.astype(np.float32).tobytes(),check=True)
 mus=f"{B}/music.wav"
 subprocess.run(["python3","-I",f"{S}/ng/trap.py",mus,f"{T:.3f}","4.0",f"{END:.3f}"],check=True)
